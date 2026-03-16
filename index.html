@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning Games</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f0f7e6; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+    .menu { background: #fff; border-radius: 20px; padding: 2.5rem 2rem; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+    h1 { font-size: 28px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+    p { font-size: 15px; color: #666; margin-bottom: 2rem; }
+    .game-btn { display: block; width: 100%; padding: 1.2rem 1.5rem; margin-bottom: 1rem; border-radius: 14px; border: 2px solid #e0ddd6; background: #fff; text-decoration: none; text-align: left; transition: transform 0.1s, border-color 0.15s, background 0.15s; }
+    .game-btn:hover { transform: scale(1.02); border-color: #aaa; background: #fafaf8; }
+    .game-btn .icon { font-size: 36px; margin-bottom: 6px; display: block; }
+    .game-btn .title { font-size: 18px; font-weight: 700; color: #1a1a1a; display: block; margin-bottom: 2px; }
+    .game-btn .desc { font-size: 13px; color: #888; display: block; }
+    .btn-count { border-color: #97C459; }
+    .btn-count:hover { border-color: #639922; background: #f4fae8; }
+    .btn-memory { border-color: #85B7EB; }
+    .btn-memory:hover { border-color: #378ADD; background: #eef5fc; }
+  </style>
+</head>
+<body>
+  <div class="menu">
+    <h1>🌸 Learning Games</h1>
+    <p>Pick a game to play!</p>
+    <a class="game-btn btn-count" href="counting.html">
+      <span class="icon">🔢</span>
+      <span class="title">10-Frame Counting</span>
+      <span class="desc">Count the pictures and pick the right number!</span>
+    </a>
+    <a class="game-btn btn-memory" href="memory.html">
+      <span class="icon">🃏</span>
+      <span class="title">Memory Match</span>
+      <span class="desc">Flip cards to find matching pairs!</span>
+    </a>
+  </div>
+</body>
+</html>

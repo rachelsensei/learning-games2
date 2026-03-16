@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10-Frame Counting Game</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f0f7e6; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    #tfg { background: #fff; border-radius: 20px; padding: 2rem 1.5rem; max-width: 500px; width: 100%; text-align: center; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+    #tfg-back { display: inline-block; margin-bottom: 12px; font-size: 13px; color: #888; text-decoration: none; }
+    #tfg-back:hover { color: #333; }
+    #tfg-progress { font-size: 13px; color: #888; margin-bottom: 6px; }
+    #tfg-question { font-size: 18px; font-weight: 700; color: #1a1a1a; margin-bottom: 16px; min-height: 26px; }
+    #tfg-frame-wrap { display: flex; justify-content: center; margin-bottom: 20px; }
+    #tfg-frame { display: grid; grid-template-columns: repeat(5, 64px); grid-template-rows: repeat(2, 64px); gap: 6px; background: #f0ede6; border: 2px solid #ccc; border-radius: 12px; padding: 10px; }
+    .tfg-cell { width: 64px; height: 64px; border-radius: 8px; border: 1.5px solid #e0ddd6; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .tfg-cell img { width: 54px; height: 54px; object-fit: contain; }
+    #tfg-choices { display: flex; justify-content: center; gap: 14px; margin-bottom: 16px; }
+    .tfg-btn { width: 72px; height: 72px; font-size: 28px; font-weight: 700; border-radius: 50%; border: 2px solid #ccc; background: #fff; color: #1a1a1a; cursor: pointer; transition: transform 0.1s, background 0.15s, border-color 0.15s; }
+    .tfg-btn:hover { background: #f5f5f2; transform: scale(1.07); }
+    .tfg-btn.correct { background: #EAF3DE; border-color: #639922; color: #3B6D11; }
+    .tfg-btn.wrong { background: #FCEBEB; border-color: #E24B4A; color: #A32D2D; }
+    .tfg-btn:disabled { cursor: default; }
+    .tfg-btn:disabled:hover { transform: none; }
+    #tfg-msg { font-size: 18px; font-weight: 700; min-height: 30px; margin-bottom: 8px; color: #1a1a1a; }
+    #tfg-score { font-size: 13px; color: #888; margin-bottom: 4px; }
+    #tfg-end { display: none; }
+    #tfg-end h2 { font-size: 26px; font-weight: 700; color: #1a1a1a; margin: 0 0 8px; }
+    #tfg-end p { font-size: 16px; color: #555; margin: 0 0 20px; line-height: 1.5; }
+    #tfg-stars { font-size: 36px; margin-bottom: 10px; }
+    .end-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .end-btn { padding: 10px 24px; font-size: 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; color: #1a1a1a; cursor: pointer; text-decoration: none; display: inline-block; }
+    .end-btn:hover { background: #f5f5f2; }
+    .end-btn.primary { background: #639922; border-color: #639922; color: #fff; }
+    .end-btn.primary:hover { background: #3B6D11; }
+  </style>
+</head>
+<body>
+<div id="tfg">
+  <a id="tfg-back" href="index.html">← Back to games</a>
+  <div id="tfg-progress"></div>
+  <div id="tfg-question"></div>
+  <div id="tfg-frame-wrap"><div id="tfg-frame"></div></div>
+  <div id="tfg-choices"></div>
+  <div id="tfg-msg"></div>
+  <div id="tfg-score"></div>
+  <div id="tfg-end">
+    <div id="tfg-stars"></div>
+    <h2 id="tfg-end-title"></h2>
+    <p id="tfg-end-msg"></p>
+    <div class="end-btns">
+      <button class="end-btn primary" onclick="tfgInit()">Play again</button>
+      <a class="end-btn" href="index.html">Menu</a>
+    </div>
+  </div>
+</div>
+<script>
+var IMAGES = [
+  { file: 'Bee.png', label: 'bees' },
+  { file: 'Bird.png', label: 'birds' },
+  { file: 'Butterfly.png', label: 'butterflies' },
+  { file: 'Cloud.png', label: 'clouds' },
+  { file: 'Flower.png', label: 'flowers' },
+  { file: 'Ladybug.png', label: 'ladybugs' },
+  { file: 'Nest.png', label: 'nests' },
+  { file: 'Tree.png', label: 'trees' },
+  { file: 'Umbrella.png', label: 'umbrellas' }
+];
+var ROUNDS = 5, MIN_COUNT = 1, MAX_COUNT = 10;
+var tfgRound = 0, tfgScore = 0, tfgAnswered = false, tfgCounts = [], tfgImages = [];
+
+function tfgShuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length-1; i > 0; i--) { var j = Math.floor(Math.random()*(i+1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function tfgGenRounds() {
+  var pool = []; for (var i = MIN_COUNT; i <= MAX_COUNT; i++) pool.push(i);
+  tfgCounts = tfgShuffle(pool).slice(0, ROUNDS);
+  tfgImages = tfgShuffle(IMAGES).slice(0, ROUNDS);
+}
+function tfgMakeChoices(correct) {
+  var opts = [correct], attempts = 0;
+  while (opts.length < 3 && attempts < 50) {
+    attempts++;
+    var n = Math.max(MIN_COUNT, Math.min(MAX_COUNT, correct + Math.floor(Math.random()*5) - 2));
+    if (n !== correct && opts.indexOf(n) === -1) opts.push(n);
+  }
+  return tfgShuffle(opts);
+}
+function tfgShowRound() {
+  tfgAnswered = false;
+  var count = tfgCounts[tfgRound], img = tfgImages[tfgRound];
+  document.getElementById('tfg-progress').textContent = 'Round ' + (tfgRound+1) + ' of ' + ROUNDS;
+  document.getElementById('tfg-question').textContent = 'How many ' + img.label + ' are in the frame?';
+  document.getElementById('tfg-msg').textContent = '';
+  document.getElementById('tfg-score').textContent = 'Score: ' + tfgScore + ' / ' + tfgRound;
+  var frame = document.getElementById('tfg-frame');
+  frame.innerHTML = '';
+  for (var i = 0; i < 10; i++) {
+    var cell = document.createElement('div'); cell.className = 'tfg-cell';
+    if (i < count) { var im = document.createElement('img'); im.src = img.file; im.alt = img.label; cell.appendChild(im); }
+    frame.appendChild(cell);
+  }
+  var choices = tfgMakeChoices(count), choicesEl = document.getElementById('tfg-choices');
+  choicesEl.innerHTML = '';
+  choices.forEach(function(n) {
+    var btn = document.createElement('button'); btn.className = 'tfg-btn'; btn.textContent = n;
+    (function(num){ btn.addEventListener('click', function(){ tfgAnswer(num, count, btn, choicesEl); }); })(n);
+    choicesEl.appendChild(btn);
+  });
+}
+function tfgAnswer(chosen, correct, btn, choicesEl) {
+  if (tfgAnswered) return; tfgAnswered = true;
+  var btns = choicesEl.querySelectorAll('.tfg-btn'); btns.forEach(function(b){ b.disabled = true; });
+  var msg = document.getElementById('tfg-msg');
+  if (chosen === correct) {
+    btn.classList.add('correct'); tfgScore++;
+    var cheers = ['Great job! 🌟','You got it! ⭐','Amazing! 🎉','Correct! 🌟','Well done! 🐝'];
+    msg.textContent = cheers[Math.floor(Math.random()*cheers.length)]; msg.style.color = '#3B6D11';
+  } else {
+    btn.classList.add('wrong');
+    btns.forEach(function(b){ if (parseInt(b.textContent) === correct) b.classList.add('correct'); });
+    msg.textContent = 'The answer was ' + correct + '. Try again next time!'; msg.style.color = '#A32D2D';
+  }
+  document.getElementById('tfg-score').textContent = 'Score: ' + tfgScore + ' / ' + (tfgRound+1);
+  setTimeout(function(){ tfgRound++; if (tfgRound < ROUNDS) tfgShowRound(); else tfgShowEnd(); }, 1400);
+}
+function tfgShowEnd() {
+  ['tfg-frame-wrap','tfg-choices','tfg-question','tfg-progress','tfg-msg','tfg-score'].forEach(function(id){ document.getElementById(id).style.display='none'; });
+  document.getElementById('tfg-end').style.display = 'block';
+  var pct = tfgScore / ROUNDS, stars, title, endMsg;
+  if (pct === 1) { stars='⭐⭐⭐'; title='Perfect score!'; endMsg='You got all '+ROUNDS+' right. You\'re a counting superstar!'; }
+  else if (pct >= 0.6) { stars='⭐⭐'; title='Really good!'; endMsg='You got '+tfgScore+' out of '+ROUNDS+'. Keep practising!'; }
+  else { stars='⭐'; title='Nice try!'; endMsg='You got '+tfgScore+' out of '+ROUNDS+'. Play again and try to beat it!'; }
+  document.getElementById('tfg-stars').textContent = stars;
+  document.getElementById('tfg-end-title').textContent = title;
+  document.getElementById('tfg-end-msg').textContent = endMsg;
+}
+function tfgInit() {
+  tfgRound=0; tfgScore=0; tfgAnswered=false; tfgGenRounds();
+  ['tfg-frame-wrap','tfg-choices','tfg-question','tfg-progress','tfg-msg','tfg-score'].forEach(function(id){ document.getElementById(id).style.display=''; });
+  document.getElementById('tfg-frame-wrap').style.display='flex';
+  document.getElementById('tfg-choices').style.display='flex';
+  document.getElementById('tfg-end').style.display='none';
+  tfgShowRound();
+}
+tfgInit();
+</script>
+</body>
+</html>
